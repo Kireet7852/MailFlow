@@ -1,50 +1,132 @@
-# Welcome to your Expo app 👋
+# MailFlow
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**MailFlow** is a React Native (Expo + TypeScript) mobile application for composing, previewing, saving, and sending rich HTML emails independently through one or multiple Gmail and Microsoft Outlook sender accounts.
 
-## Get started
+Designed primarily for Android with full iOS compatibility.
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
+## Key Features
 
-2. Start the app
+- **Multi-Account Sender Management**
+  - Connect one or multiple **Gmail** and **Microsoft Outlook** accounts via OAuth 2.0 PKCE (`expo-auth-session`).
+  - Tokens are stored encrypted on-device in `expo-secure-store` (chunked safely for large JWT/OAuth tokens) and never stored in plain text or displayed in the UI.
+  - Edit display names, custom labels, pause/enable accounts, re-authenticate, or remove accounts cleanly.
+- **Rich Text HTML Email Editor (HTML-First)**
+  - Preserves exact semantic HTML (`<p>`, `<br>`, `<a href="...">`, `<strong>`, `<em>`, `<u>`, `<ul>`, `<ol>`, `<li>`) for storage and delivery — never downgraded to plain text.
+  - Full hyperlink lifecycle: insert hyperlinks with custom anchor text, tap/place cursor inside links to **Open**, **Edit** URL/anchor text, or **Remove Link** (`unlink`) without losing text.
+  - Supports formatted paste from other apps (`Paste` toolbar button using `expo-clipboard` HTML format + native clipboard paste sanitizer) and an `HTML` source inspector toggle.
+- **Saved Email Body History (Templates)**
+  - Local SQLite (`expo-sqlite`) template persistence across app restarts.
+  - Save, search by name, preview rendered HTML with clickable links, edit, duplicate, delete, and load into Compose.
+  - Subjects remain completely independent and manually entered per email.
+- **Email Preview & Independent Multi-Sender Delivery**
+  - Preview selected senders, `To` / `CC` / `BCC`, subject, clickable HTML body, and an extracted hyperlink audit list before sending.
+  - Sends independently through **Gmail API** (`users.messages.send` with UTF-8 HTML MIME) and **Microsoft Graph API** (`me/sendMail` with HTML body).
+  - Duplicate-send lock, optional confirmation prompt, per-sender status reporting, and **Retry Failed Only** recovery.
+- **Sending History & Inspection**
+  - Local SQLite audit trail of every send attempt (`Sent` / `Failed`, timestamp, sender, recipients, subject, provider message ID, full error message, and rendered HTML body).
+- **Material 3-Inspired UI & Dark Mode**
+  - 5-tab navigation: **Home**, **Compose**, **Templates**, **History**, **Settings**.
+  - Supports `System`, `Light`, and `Dark` themes.
 
-   ```bash
-   npx expo start
-   ```
+---
 
-In the output, you'll find options to open the app in a
+## Tech Stack
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- **Framework:** React Native + Expo SDK 54 (`expo-router`, TypeScript)
+- **Local Database:** `expo-sqlite` (`mailflow.db`)
+- **Credential Storage:** `expo-secure-store`
+- **OAuth 2.0 PKCE:** `expo-auth-session`, `expo-crypto`, `expo-web-browser`
+- **Rich HTML Editor & Preview:** `react-native-webview`, `expo-clipboard`
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+---
 
-## Get a fresh project
+## Installation & Setup
 
-When you're ready, run:
+### 1. Prerequisites
+
+- Node.js 20+ and npm
+- Android Studio / Android Emulator (or physical Android device) and/or Xcode for iOS
+- An Expo Development Build (`npx expo run:android` / `npx expo run:ios` or `eas build --profile development`) for testing native OAuth deep links (`mailflow://` or `com.googleusercontent.apps.<id>:/oauthredirect`)
+
+### 2. Install Dependencies
 
 ```bash
-npm run reset-project
+npm install
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+### 3. Configure OAuth Credentials
 
-## Learn more
+You can provide OAuth Client IDs either via `.env` (see `.env.example`) **or directly inside the app** under **Settings → OAuth Provider Configuration** (which also shows copyable Redirect URIs).
 
-To learn more about developing your project with Expo, look at the following resources:
+#### Gmail (Google Cloud Console)
+1. Create or select a project in Google Cloud Console.
+2. Enable the **Gmail API**.
+3. Configure the **OAuth consent screen** (add `https://www.googleapis.com/auth/gmail.send`, `openid`, `email`, `profile` scopes, and add test users if in Testing mode).
+4. Create OAuth 2.0 Client IDs:
+   - **Android:** Application type *Android* with package `com.hamsey.MailFlow` (from `app.json`) and your SHA-1 signing certificate fingerprint.
+   - **iOS:** Application type *iOS* with bundle ID `com.hamsey.MailFlow` (from `app.json`).
+   - (Or paste the Client ID into **Settings → OAuth Provider Configuration**.)
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+#### Microsoft Outlook (Microsoft Entra ID / Azure Portal)
+1. Register an application in **Microsoft Entra ID → App registrations**.
+2. Set supported account types to *Accounts in any organizational directory and personal Microsoft accounts* (`common` tenant).
+3. Under **Authentication → Mobile and desktop applications**, add the redirect URI shown in Settings (`mailflow://oauth/outlook`).
+4. Under **API permissions**, add delegated permissions: `openid`, `profile`, `email`, `offline_access`, `User.Read`, `Mail.Send`.
+5. Copy the **Application (client) ID** into `.env` (`EXPO_PUBLIC_MICROSOFT_CLIENT_ID`) or **Settings → OAuth Provider Configuration**.
 
-## Join the community
+### 4. Run the App
 
-Join our community of developers creating universal apps.
+```bash
+# Start Metro bundler
+npx expo start
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+# Run a local Android development build (recommended for OAuth deep links)
+npx expo run:android
+
+# Run a local iOS development build
+npx expo run:ios
+```
+
+---
+
+## Verification Commands
+
+```bash
+# TypeScript typecheck
+npx tsc --noEmit
+
+# ESLint
+npx eslint .
+
+# Unit tests (HTML preservation, hyperlink extraction, recipient validation, MIME encoding)
+npm test
+```
+
+---
+
+## Project Structure
+
+```text
+app/
+  _layout.tsx              # Root Stack + ThemeProvider + MailFlowProvider
+  preview.tsx              # Pre-send HTML preview, link audit & multi-sender dispatch
+  accounts/index.tsx       # Gmail & Outlook OAuth account management
+  templates/[id].tsx       # Create, preview, edit, duplicate & delete body templates
+  history/[id].tsx         # Send history record inspection
+  (tabs)/
+    _layout.tsx            # 5-tab bottom navigation (Home, Compose, Templates, History, Settings)
+    index.tsx              # Home dashboard
+    compose.tsx            # Multi-sender email composer & rich HTML editor
+    templates.tsx          # Saved email body templates list & search
+    history.tsx            # Sending history log & status filter
+    settings.tsx           # OAuth config, theme, safeguards & local data settings
+src/
+  components/              # RichHtmlEditor, RichHtmlPreview, LinkEditorModal, RecipientInput, ProviderBadge
+  context/                 # MailFlowContext (reactive state + SQLite/SecureStore orchestration)
+  services/                # oauth.ts (PKCE + refresh) & emailSender.ts (Gmail API + Graph API)
+  storage/                 # database.ts (SQLite schema & queries) & secureTokens.ts (chunked SecureStore)
+  types/                   # TypeScript domain models
+  utils/                   # html.ts (sanitization & link preservation), mime.ts, email.ts
+```
