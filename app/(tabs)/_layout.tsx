@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { Platform } from 'react-native';
 
-import { HapticTab } from '@/components/haptic-tab';
+import { HapticTab } from '@/src/components/HapticTab';
 import { useMailFlow } from '@/src/context/MailFlowContext';
 
 export default function TabLayout() {

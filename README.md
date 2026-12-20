@@ -123,7 +123,7 @@ app/
     history.tsx            # Sending history log & status filter
     settings.tsx           # OAuth config, theme, safeguards & local data settings
 src/
-  components/              # RichHtmlEditor, RichHtmlPreview, LinkEditorModal, RecipientInput, ProviderBadge
+  components/              # RichHtmlEditor, RichHtmlPreview, LinkEditorModal, RecipientInput, ProviderBadge, HapticTab
   context/                 # MailFlowContext (reactive state + SQLite/SecureStore orchestration)
   services/                # oauth.ts (PKCE + refresh) & emailSender.ts (Gmail API + Graph API)
   storage/                 # database.ts (SQLite schema & queries) & secureTokens.ts (chunked SecureStore)
